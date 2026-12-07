@@ -164,13 +164,14 @@ export const BillingPage: React.FC = () => {
       const accessToken = sessionData?.session?.access_token;
 
       if (accessToken) {
-        await fetch("/api/cancel-cashfree-subscription", {
+        await fetch("/api/create-cashfree-session", {
           method: "POST",
           headers: {
             "Content-Type": "application/json",
             Authorization: `Bearer ${accessToken}`,
           },
           body: JSON.stringify({
+            action: "cancel",
             gym_id: gym.id,
             subscription_id: storedSubId || undefined,
           }),

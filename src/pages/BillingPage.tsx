@@ -14,6 +14,7 @@ import {
   Banknote,
 } from "lucide-react";
 import { api } from "../lib/api";
+import { supabase } from "../lib/supabase";
 import { Gym } from "../types";
 
 export const BillingPage: React.FC = () => {
@@ -31,6 +32,23 @@ export const BillingPage: React.FC = () => {
         setGym(currentGym);
         setCurrentStatus(currentGym.subscription_status || "trial");
         setCurrentPlan(currentGym.subscription_plan || "Starter");
+
+        // Capture Cashfree return URL feedback and store subscription_id for cancellation
+        const hashQuery = window.location.hash.split("?")[1] || "";
+        const searchParams = new URLSearchParams(hashQuery || window.location.search);
+        const returnedSubId = searchParams.get("subscription_id");
+        const returnedStatus = searchParams.get("subscription_status");
+        const returnedPlan = searchParams.get("plan_name");
+
+        if (returnedSubId) {
+          localStorage.setItem(`cashfree_sub_id_${currentGym.id}`, returnedSubId);
+        }
+        if (returnedStatus === "ACTIVE") {
+          setToastMessage(
+            `${returnedPlan || currentGym.subscription_plan || "Subscription"} plan activated via Cashfree AutoPay!`,
+          );
+          setTimeout(() => setToastMessage(null), 6000);
+        }
       }
       setLoading(false);
     };
@@ -141,7 +159,26 @@ export const BillingPage: React.FC = () => {
         "Are you sure you want to cancel your gym subscription? Your members will remain saved, but the dashboard will become read-only at the end of your billing cycle.",
       )
     ) {
+      const storedSubId = localStorage.getItem(`cashfree_sub_id_${gym.id}`);
+      const { data: sessionData } = await supabase.auth.getSession();
+      const accessToken = sessionData?.session?.access_token;
+
+      if (accessToken) {
+        await fetch("/api/cancel-cashfree-subscription", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${accessToken}`,
+          },
+          body: JSON.stringify({
+            gym_id: gym.id,
+            subscription_id: storedSubId || undefined,
+          }),
+        }).catch(() => {});
+      }
+
       await api.updateGymProfile(gym.id, { subscription_status: "cancelled" });
+      localStorage.removeItem(`cashfree_sub_id_${gym.id}`);
       setCurrentStatus("cancelled");
       setToastMessage("Subscription cancelled. You can reactivate anytime.");
       setTimeout(() => setToastMessage(null), 5000);

@@ -5,7 +5,7 @@
       "headers": [
         {
           "key": "Content-Security-Policy",
-          "value": "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https:; style-src 'self' 'unsafe-inline' https:; font-src 'self' https: data:; img-src 'self' data: https: blob:; connect-src 'self' https: wss:; frame-src 'self' https://sdk.cashfree.com https://payments.cashfree.com https://sandbox.cashfree.com https://*.cashfree.com https:; form-action 'self' https://*.cashfree.com;"
+          "value": "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https:; worker-src 'self' blob:; style-src 'self' 'unsafe-inline' https:; font-src 'self' https: data:; img-src 'self' data: https: blob:; connect-src 'self' https: wss:; frame-src 'self' https://sdk.cashfree.com https://payments.cashfree.com https://sandbox.cashfree.com https://*.cashfree.com https:; form-action 'self' https://*.cashfree.com;"
         },
         {
           "key": "Cache-Control",
@@ -67,6 +67,10 @@
     {
       "path": "/api/whatsapp-reminders",
       "schedule": "30 3 * * *"
+    },
+    {
+      "path": "/api/whatsapp-worker",
+      "schedule": "45 3 * * *"
     }
   ]
 }

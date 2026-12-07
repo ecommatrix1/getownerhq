@@ -197,6 +197,16 @@ export const DashboardOverview: React.FC<DashboardOverviewProps> = ({ onNavigate
       .reduce((acc, p) => acc + Number(p.amount || 0), 0);
   }, [payments]);
 
+  const guardReadOnly = (action: () => void) => {
+    if (isReadOnly) {
+      if (confirm('Your subscription is currently in Read-Only mode. Activate a plan to add, edit, renew, or delete members. Go to Billing now?')) {
+        onNavigate('/dashboard/billing');
+      }
+      return;
+    }
+    action();
+  };
+
   const handleDeleteMember = async (memberId: string) => {
     if (confirm('Are you sure you want to completely remove this member? This action cannot be undone.')) {
       setLoading(true);
@@ -245,15 +255,13 @@ export const DashboardOverview: React.FC<DashboardOverviewProps> = ({ onNavigate
                 {isMembersRoute ? 'Home › Members Directory & Management' : 'Home › Overview'}
               </p>
             </div>
-            {!isReadOnly && (
-              <button
-                onClick={() => setIsAddModalOpen(true)}
-                className="btn-brand !min-h-[44px] !min-w-0 text-sm w-full sm:w-auto"
-              >
-                <UserPlus className="w-4 h-4" />
-                Add Member
-              </button>
-            )}
+            <button
+              onClick={() => guardReadOnly(() => setIsAddModalOpen(true))}
+              className="btn-brand !min-h-[44px] !min-w-0 text-sm w-full sm:w-auto"
+            >
+              <UserPlus className="w-4 h-4" />
+              Add Member
+            </button>
           </div>
         );
       })()}
@@ -380,23 +388,23 @@ export const DashboardOverview: React.FC<DashboardOverviewProps> = ({ onNavigate
                   daysLeftText={daysLeftText}
                   isReadOnly={isReadOnly}
                   waLink={getWhatsAppLink(member)}
-                  onRenew={() => {
+                  onRenew={() => guardReadOnly(() => {
                     setSelectedMemberForRenew(member);
                     setIsRenewDrawerOpen(true);
-                  }}
-                  onPartialPayment={() => {
+                  })}
+                  onPartialPayment={() => guardReadOnly(() => {
                     setSelectedMemberForPartial(member);
                     setIsPartialDrawerOpen(true);
-                  }}
-                  onAddDue={() => {
+                  })}
+                  onAddDue={() => guardReadOnly(() => {
                     setSelectedMemberForAddDue(member);
                     setIsAddDueModalOpen(true);
-                  }}
-                  onEdit={() => {
+                  })}
+                  onEdit={() => guardReadOnly(() => {
                     setSelectedMemberForEdit(member);
                     setIsEditModalOpen(true);
-                  }}
-                  onDelete={() => handleDeleteMember(member.id)}
+                  })}
+                  onDelete={() => guardReadOnly(() => handleDeleteMember(member.id))}
                   totalRows={filteredAndSortedMembers.length}
                 />
               );
@@ -455,23 +463,23 @@ export const DashboardOverview: React.FC<DashboardOverviewProps> = ({ onNavigate
                       daysLeftText={daysLeftText}
                       isReadOnly={isReadOnly}
                       waLink={getWhatsAppLink(member)}
-                      onRenew={() => {
+                      onRenew={() => guardReadOnly(() => {
                         setSelectedMemberForRenew(member);
                         setIsRenewDrawerOpen(true);
-                      }}
-                      onPartialPayment={() => {
+                      })}
+                      onPartialPayment={() => guardReadOnly(() => {
                         setSelectedMemberForPartial(member);
                         setIsPartialDrawerOpen(true);
-                      }}
-                      onAddDue={() => {
+                      })}
+                      onAddDue={() => guardReadOnly(() => {
                         setSelectedMemberForAddDue(member);
                         setIsAddDueModalOpen(true);
-                      }}
-                      onEdit={() => {
+                      })}
+                      onEdit={() => guardReadOnly(() => {
                         setSelectedMemberForEdit(member);
                         setIsEditModalOpen(true);
-                      }}
-                      onDelete={() => handleDeleteMember(member.id)}
+                      })}
+                      onDelete={() => guardReadOnly(() => handleDeleteMember(member.id))}
                       totalRows={filteredAndSortedMembers.length}
                     />
                   );
@@ -749,8 +757,7 @@ const MemberActionMenu: React.FC<MemberActionMenuProps> = ({
             </button>
           </div>
 
-          {!isReadOnly && (
-            <div className="py-1 space-y-0.5">
+          <div className="py-1 space-y-0.5">
               <button
                 type="button"
                 onClick={(e) => {
@@ -790,10 +797,8 @@ const MemberActionMenu: React.FC<MemberActionMenuProps> = ({
                 <span>Renew Membership</span>
               </button>
             </div>
-          )}
 
-          {!isReadOnly && (
-            <div className="py-1">
+          <div className="py-1">
               <button
                 type="button"
                 onClick={(e) => {
@@ -807,7 +812,6 @@ const MemberActionMenu: React.FC<MemberActionMenuProps> = ({
                 <span>Delete Member</span>
               </button>
             </div>
-          )}
         </div>
       )}
     </div>
@@ -890,8 +894,7 @@ const MemberMobileCard = React.memo(({ index, member, plan, effStatus, daysLeftT
         </div>
 
         <div className="flex items-center gap-2">
-          {!isReadOnly && (
-            (member.outstanding_dues || 0) > 0 ? (
+          {(member.outstanding_dues || 0) > 0 ? (
               <button
                 onClick={onPartialPayment}
                 className="px-3.5 h-9 flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 text-white font-bold text-xs hover:shadow-lg hover:-translate-y-0.5 transition-all"
@@ -915,8 +918,7 @@ const MemberMobileCard = React.memo(({ index, member, plan, effStatus, daysLeftT
                 <UserPlus className="w-4 h-4" />
                 <span>{effStatus === 'pending' ? 'Activate' : 'Renew'}</span>
               </button>
-            )
-          )}
+            )}
 
           <MemberActionMenu
             member={member}
@@ -1003,8 +1005,7 @@ const MemberTableRow = React.memo(({ index, member, plan, effStatus, daysLeftTex
             <Phone className="w-4 h-4" />
           </a>
 
-          {!isReadOnly && (
-            (member.outstanding_dues || 0) > 0 ? (
+          {(member.outstanding_dues || 0) > 0 ? (
               <button
                 onClick={onPartialPayment}
                 className="px-3 h-8 flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 text-white font-bold text-xs hover:shadow-lg hover:-translate-y-0.5 transition-all"
@@ -1028,8 +1029,7 @@ const MemberTableRow = React.memo(({ index, member, plan, effStatus, daysLeftTex
                 <UserPlus className="w-3.5 h-3.5" />
                 <span className="hidden sm:inline">{effStatus === 'pending' ? 'Activate' : 'Renew'}</span>
               </button>
-            )
-          )}
+            )}
 
           <MemberActionMenu
             member={member}

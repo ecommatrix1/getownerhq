@@ -189,7 +189,7 @@ export default async function handler(req: any, res: any) {
           const templateName = 'gym_expiry_reminder_';
 
           // 3. Pre-Flight Claim: Atomic INSERT with 'sending' status to prevent race conditions
-          const { data: claimRecord, error: claimErr } = await supabase
+          let { data: claimRecord, error: claimErr } = await supabase
             .from('whatsapp_messages')
             .insert({
               gym_id: gymId,
@@ -203,13 +203,42 @@ export default async function handler(req: any, res: any) {
             .single();
 
           if (claimErr) {
-            // If unique constraint violation on idempotency_key, another worker or run has already claimed it
+            // If unique constraint violation on idempotency_key, check if previous attempt failed so we can retry
             if (claimErr.code === '23505' || claimErr.message?.includes('duplicate key')) {
-              totalSkipped++;
+              const { data: existingRow } = await supabase
+                .from('whatsapp_messages')
+                .select('id, status')
+                .eq('idempotency_key', idempotencyKey)
+                .maybeSingle();
+
+              if (existingRow?.status === 'failed') {
+                const { data: reclaimedRow } = await supabase
+                  .from('whatsapp_messages')
+                  .update({ status: 'sending', error_message: null })
+                  .eq('id', existingRow.id)
+                  .eq('status', 'failed')
+                  .select('id')
+                  .maybeSingle();
+
+                if (reclaimedRow) {
+                  claimRecord = reclaimedRow;
+                  claimErr = null;
+                }
+              }
+
+              if (!claimRecord) {
+                totalSkipped++;
+                continue;
+              }
+            } else {
+              console.error('[WhatsApp Reminders] Failed to pre-claim message send:', claimErr);
+              totalErrors++;
               continue;
             }
-            console.error('[WhatsApp Reminders] Failed to pre-claim message send:', claimErr);
-            totalErrors++;
+          }
+
+          if (!claimRecord) {
+            totalSkipped++;
             continue;
           }
 

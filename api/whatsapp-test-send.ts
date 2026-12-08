@@ -109,23 +109,43 @@ export default async function handler(req: any, res: any) {
       return res.status(403).json({ success: false, message: 'Unauthorized: Gym not found or access denied.' });
     }
 
-    // 3. Fetch gym active WhatsApp account
-    const { data: waAccount, error: waErr } = await supabaseAdmin
+    // 3. Fetch gym active WhatsApp account, or fall back to Central Platform WABA
+    let { data: waAccount, error: waErr } = await supabaseAdmin
       .from('whatsapp_accounts')
       .select('*')
       .eq('gym_id', gymData.id)
       .eq('account_status', 'active')
       .maybeSingle();
 
-    if (waErr || !waAccount) {
-      return res.status(400).json({
-        success: false,
-        message: 'No active Official WhatsApp account connected for this gym. Please connect WhatsApp first.',
-      });
+    let accessToken = waAccount ? decryptSecret(waAccount.meta_access_token) : '';
+    let phoneNumberId = waAccount?.phone_number_id || '';
+
+    if (!waAccount || !accessToken || !phoneNumberId) {
+      if (process.env.PLATFORM_WA_PHONE_NUMBER_ID && process.env.PLATFORM_WA_ACCESS_TOKEN) {
+        phoneNumberId = process.env.PLATFORM_WA_PHONE_NUMBER_ID;
+        accessToken = process.env.PLATFORM_WA_ACCESS_TOKEN;
+      } else {
+        const { data: platformAcc } = await supabaseAdmin
+          .from('whatsapp_accounts')
+          .select('*')
+          .eq('account_status', 'active')
+          .limit(1)
+          .maybeSingle();
+
+        if (platformAcc) {
+          waAccount = platformAcc;
+          phoneNumberId = platformAcc.phone_number_id;
+          accessToken = decryptSecret(platformAcc.meta_access_token);
+        }
+      }
     }
 
-    let accessToken = decryptSecret(waAccount.meta_access_token);
-    let phoneNumberId = waAccount.phone_number_id;
+    if (waErr || (!accessToken && !phoneNumberId)) {
+      return res.status(400).json({
+        success: false,
+        message: 'No active Official WhatsApp sender configured. Please connect WhatsApp first.',
+      });
+    }
 
     if (req.body?.phone_number_id) {
       phoneNumberId = req.body.phone_number_id;

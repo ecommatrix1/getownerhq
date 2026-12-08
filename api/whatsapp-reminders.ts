@@ -125,10 +125,20 @@ export default async function handler(req: any, res: any) {
   const supabase = createClient(supabaseUrl, supabaseServiceKey);
 
   try {
-    // 1. Fetch all gyms with active official WhatsApp connections
+    // 1. Fetch all active/trial gyms AND active WhatsApp accounts (BYO-WABA or Central Platform WABA fallback)
+    const { data: gymsList, error: gymsErr } = await supabase
+      .from('gyms')
+      .select('id, name, subscription_status')
+      .in('subscription_status', ['active', 'trial']);
+
+    if (gymsErr) {
+      console.error('[WhatsApp Reminders] Failed to fetch gyms:', gymsErr);
+      return res.status(500).json({ error: gymsErr.message });
+    }
+
     const { data: accounts, error: accErr } = await supabase
       .from('whatsapp_accounts')
-      .select('gym_id, phone_number_id, meta_access_token, gyms(name, owner_name, upi_id)')
+      .select('gym_id, phone_number_id, meta_access_token')
       .eq('account_status', 'active');
 
     if (accErr) {
@@ -136,7 +146,28 @@ export default async function handler(req: any, res: any) {
       return res.status(500).json({ error: accErr.message });
     }
 
-    if (!accounts || accounts.length === 0) {
+    const accountByGym = new Map<string, { phone_number_id: string; access_token: string }>();
+    let fallbackSender: { phone_number_id: string; access_token: string } | null = null;
+
+    if (process.env.PLATFORM_WA_PHONE_NUMBER_ID && process.env.PLATFORM_WA_ACCESS_TOKEN) {
+      fallbackSender = {
+        phone_number_id: process.env.PLATFORM_WA_PHONE_NUMBER_ID,
+        access_token: process.env.PLATFORM_WA_ACCESS_TOKEN,
+      };
+    }
+
+    for (const acc of accounts || []) {
+      const decrypted = decryptSecret(acc.meta_access_token || '');
+      if (acc.phone_number_id && decrypted) {
+        const sender = { phone_number_id: acc.phone_number_id, access_token: decrypted };
+        accountByGym.set(acc.gym_id, sender);
+        if (!fallbackSender) {
+          fallbackSender = sender;
+        }
+      }
+    }
+
+    if (!gymsList || gymsList.length === 0 || !fallbackSender && accountByGym.size === 0) {
       return res.status(200).json({ status: 'NO_ACTIVE_ACCOUNTS', dispatched: 0 });
     }
 
@@ -152,17 +183,15 @@ export default async function handler(req: any, res: any) {
     let totalSkipped = 0;
     let totalErrors = 0;
 
-    for (const acc of accounts) {
-      const gymId = acc.gym_id;
-      const phoneNumberId = acc.phone_number_id;
-      const rawToken = acc.meta_access_token;
-      const gymData: any = Array.isArray(acc.gyms) ? acc.gyms[0] : acc.gyms;
-      const gymName = gymData?.name || 'OwnerHQ Gym';
+    for (const gymRow of gymsList) {
+      const gymId = gymRow.id;
+      const gymName = gymRow.name || 'OwnerHQ Gym';
+      const sender = accountByGym.get(gymId) || fallbackSender;
 
-      if (!phoneNumberId || !rawToken) continue;
+      if (!sender?.phone_number_id || !sender?.access_token) continue;
 
-      // Decrypt stored system/user token
-      const accessToken = decryptSecret(rawToken);
+      const phoneNumberId = sender.phone_number_id;
+      const accessToken = sender.access_token;
 
       for (const trigger of reminderTriggers) {
         const targetDate = getDateStringWithOffset(trigger.offset);

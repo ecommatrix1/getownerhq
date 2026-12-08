@@ -249,13 +249,7 @@ export const WhatsAppTemplatesPage: React.FC = () => {
       {/* Official WhatsApp Cloud API (Meta Embedded Signup) Card */}
       <div className="bg-white border border-slate-200 p-5 rounded-2xl shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div className="flex items-start gap-3.5">
-          <div
-            className={`w-11 h-11 rounded-xl flex items-center justify-center font-bold flex-shrink-0 ${
-              waAccount
-                ? 'bg-emerald-50 text-emerald-600 border border-emerald-200'
-                : 'bg-brand-50 text-brand-600 border border-brand-200'
-            }`}
-          >
+          <div className="w-11 h-11 rounded-xl flex items-center justify-center font-bold flex-shrink-0 bg-emerald-50 text-emerald-600 border border-emerald-200">
             <Sparkles className="w-5 h-5" />
           </div>
           <div>
@@ -263,67 +257,55 @@ export const WhatsAppTemplatesPage: React.FC = () => {
               <h3 className="font-extrabold text-slate-900 text-base">Official WhatsApp Cloud API</h3>
               {waAccount ? (
                 <span className="inline-flex items-center gap-1 text-[11px] font-bold bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full">
-                  <CheckCircle2 className="w-3 h-3 text-emerald-600" /> Connected
+                  <CheckCircle2 className="w-3 h-3 text-emerald-600" /> Connected (Own Number)
                 </span>
               ) : (
-                <span className="text-[11px] font-bold bg-slate-100 text-slate-600 px-2 py-0.5 rounded-full">
-                  Not Connected
+                <span className="inline-flex items-center gap-1 text-[11px] font-bold bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full">
+                  <CheckCircle2 className="w-3 h-3 text-emerald-600" /> Active via getOwnerHQ
                 </span>
               )}
             </div>
             <p className="text-xs text-slate-600 max-w-xl leading-relaxed">
               {waAccount ? (
                 <>
-                  Active for <strong>{waAccount.verified_name || gym.name}</strong> ({waAccount.display_phone_number || 'Official WABA'}). Automated 3-day expiry reminders will dispatch directly from your official number.
+                  Active for <strong>{waAccount.verified_name || gym.name}</strong> ({waAccount.display_phone_number || 'Official WABA'}). Automated 3-day, 1-day, and expiry-day reminders dispatch directly from your official number.
                 </>
               ) : (
                 <>
-                  Connect your Official Meta WhatsApp Business Account via 1-Click Embedded Signup to enable automated background expiry reminders and delivery receipts.
+                  Automated 3-day, 1-day, and expiry-day WhatsApp reminders are <strong>active out-of-the-box</strong> for <strong>{gym.name}</strong> via getOwnerHQ&apos;s official sender — zero Facebook login needed. Optionally connect your own gym number.
                 </>
               )}
             </p>
           </div>
         </div>
 
-        <div className="flex items-center gap-2 self-start md:self-auto flex-shrink-0">
-          {waAccount ? (
-            <>
-              <button
-                onClick={() => setShowTestModal(true)}
-                className="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded-xl transition-colors flex items-center gap-1.5 shadow-sm"
-              >
-                <Send className="w-3.5 h-3.5" />
-                Send Test Message
-              </button>
-              <button
-                onClick={handleRunRemindersNow}
-                disabled={isRunningReminders}
-                className="px-4 py-2 bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white font-bold text-xs rounded-xl transition-colors flex items-center gap-1.5 shadow-sm"
-                title="Trigger automated scan for all expiring gym members right now"
-              >
-                {isRunningReminders ? (
-                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                ) : (
-                  <Sparkles className="w-3.5 h-3.5" />
-                )}
-                Run Expiry Reminders Now
-              </button>
-              <button
-                onClick={handleConnectWhatsApp}
-                className="px-4 py-2 border border-slate-200 text-slate-700 hover:bg-slate-50 font-bold text-xs rounded-xl transition-colors"
-              >
-                Reconnect
-              </button>
-            </>
-          ) : (
-            <button
-              onClick={handleConnectWhatsApp}
-              className="btn-brand !min-h-[40px] text-xs px-4 py-2 flex items-center gap-2 shadow-sm"
-            >
+        <div className="flex items-center gap-2 self-start md:self-auto flex-shrink-0 flex-wrap">
+          <button
+            onClick={() => setShowTestModal(true)}
+            className="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded-xl transition-colors flex items-center gap-1.5 shadow-sm"
+          >
+            <Send className="w-3.5 h-3.5" />
+            Send Test Message
+          </button>
+          <button
+            onClick={handleRunRemindersNow}
+            disabled={isRunningReminders}
+            className="px-4 py-2 bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white font-bold text-xs rounded-xl transition-colors flex items-center gap-1.5 shadow-sm"
+            title="Trigger automated scan for all expiring gym members right now"
+          >
+            {isRunningReminders ? (
+              <Loader2 className="w-3.5 h-3.5 animate-spin" />
+            ) : (
               <Sparkles className="w-3.5 h-3.5" />
-              Connect Official WhatsApp
-            </button>
-          )}
+            )}
+            Run Expiry Reminders Now
+          </button>
+          <button
+            onClick={handleConnectWhatsApp}
+            className="px-4 py-2 border border-slate-200 text-slate-700 hover:bg-slate-50 font-bold text-xs rounded-xl transition-colors"
+          >
+            {waAccount ? 'Reconnect' : 'Connect Own Number (Optional)'}
+          </button>
         </div>
       </div>
 

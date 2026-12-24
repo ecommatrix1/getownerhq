@@ -163,7 +163,7 @@ export default async function handler(req: any, res: any) {
       },
       authorization_details: {
         authorization_amount: Number(amount),
-        payment_methods: ["enach", "upi", "card"],
+        payment_methods: ["upi", "card"],
       },
       subscription_meta: {
         return_url: `https://www.getownerhq.in/api/cashfree-return?subscription_id=${subscriptionId}&gym_id=${gym_id}&plan_name=${encodeURIComponent(plan_name)}`,

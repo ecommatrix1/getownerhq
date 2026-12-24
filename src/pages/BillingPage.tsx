@@ -66,13 +66,13 @@ export const BillingPage: React.FC = () => {
   const handleTriggerCashfree = async (planName: string, amount: number) => {
     if (!gym || checkoutLoading) return;
 
-    // During an active 30-day Free Trial, lock in the selected plan without opening Cashfree checkout
-    if (currentStatus === "trial" && daysRemainingInTrial() > 0) {
+    // During an active 30-day Free Trial, only Starter is included free; Growth requires paid upgrade
+    if (planName === "Starter" && currentStatus === "trial" && daysRemainingInTrial() > 0) {
       setCheckoutLoading(true);
       await api.updateGymProfile(gym.id, { subscription_plan: planName });
       setCurrentPlan(planName);
       setToastMessage(
-        `${planName} plan activated on your Free Trial — ₹0 due today (${daysRemainingInTrial()} days left).`,
+        `Starter plan active on your Free Trial — ₹0 due today (${daysRemainingInTrial()} days left).`,
       );
       setTimeout(() => setToastMessage(null), 6000);
       setCheckoutLoading(false);

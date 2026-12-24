@@ -474,10 +474,7 @@ export const MarketingPage: React.FC<MarketingPageProps> = ({ onNavigate, target
       <section id="pricing" className="py-20 px-4 sm:px-6 lg:px-8 max-w-5xl mx-auto">
         <div className="text-center mb-12">
           <h2 className="text-3xl font-extrabold text-slate-900 dark:text-white">Simple Flat Pricing</h2>
-          <p className="text-sm text-slate-600 dark:text-slate-300 mt-2">Start your 1-month free trial today. No credit card required.</p>
-          <p className="inline-block mt-3 px-3.5 py-1 rounded-full bg-brand-50 dark:bg-brand-500/15 border border-brand-200 dark:border-brand-500/30 text-xs font-bold text-brand-700 dark:text-brand-300">
-            Founding Gym Offer: First 10 gyms in your city get Growth at ₹499/mo for 3 months
-          </p>
+          <p className="text-sm text-slate-600 dark:text-slate-300 mt-2">Start your 1-month free trial on Starter today. No credit card required.</p>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-8 max-w-4xl mx-auto">
@@ -485,7 +482,12 @@ export const MarketingPage: React.FC<MarketingPageProps> = ({ onNavigate, target
           {/* Starter Plan */}
           <div className="bg-white dark:bg-navy-900/60 border border-slate-200 dark:border-navy-600 p-8 rounded-2xl shadow-soft-light dark:shadow-soft-dark flex flex-col justify-between">
             <div>
-              <div className="text-xs font-bold text-brand-600 dark:text-brand-400 uppercase tracking-wider mb-2">Starter Gym</div>
+              <div className="flex items-center justify-between mb-2">
+                <div className="text-xs font-bold text-brand-600 dark:text-brand-400 uppercase tracking-wider">Starter Gym</div>
+                <span className="text-[10px] font-bold uppercase px-2.5 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-500/30">
+                  1-Month Free Trial
+                </span>
+              </div>
               <h3 className="text-2xl font-bold text-slate-900 dark:text-white">Unlimited Members</h3>
               <div className="flex items-baseline gap-1 my-4">
                 <span className="text-4xl font-extrabold text-slate-900 dark:text-white font-mono">₹499</span>
@@ -500,16 +502,16 @@ export const MarketingPage: React.FC<MarketingPageProps> = ({ onNavigate, target
             </div>
             <button
               onClick={() => onNavigate('/signup')}
-              className="btn-ghost w-full"
+              className="btn-brand w-full"
             >
               Start 1-Month Free Trial
             </button>
           </div>
 
-          {/* Growth Plan — orange highlight */}
+          {/* Growth Plan — paid automation tier */}
           <div className="bg-white dark:bg-navy-900/60 border-2 border-brand-500 p-8 rounded-2xl shadow-soft-light dark:shadow-soft-dark flex flex-col justify-between relative">
             <div className="absolute top-4 right-4 bg-gradient-brand text-white text-[10px] font-bold uppercase px-3 py-1 rounded-full shadow-glow-brand">
-              Auto-Pilot · Popular
+              Auto-Pilot
             </div>
             <div>
               <div className="text-xs font-bold text-brand-600 dark:text-brand-400 uppercase tracking-wider mb-2">Growth Gym</div>
@@ -527,9 +529,9 @@ export const MarketingPage: React.FC<MarketingPageProps> = ({ onNavigate, target
             </div>
             <button
               onClick={() => onNavigate('/signup')}
-              className="btn-brand w-full"
+              className="btn-ghost w-full"
             >
-              Start 1-Month Free Trial
+              Get Growth Plan
             </button>
           </div>
 

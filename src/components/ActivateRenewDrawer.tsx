@@ -138,7 +138,7 @@ export const ActivateRenewDrawer: React.FC<ActivateRenewDrawerProps> = ({
     setLoading(false);
     if (res.success && res.receiptNumber) {
       onSuccess(res.receiptNumber, shouldPrint);
-      setSuccessData({ receiptNumber: res.receiptNumber });
+      onClose();
     } else {
       setErrorMsg(res.message || "Failed to activate plan");
     }

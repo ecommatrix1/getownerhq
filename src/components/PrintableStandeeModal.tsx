@@ -46,7 +46,7 @@ export const PrintableStandeeModal: React.FC<PrintableStandeeModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 overflow-y-auto bg-slate-900/80 backdrop-blur-sm flex items-center justify-center p-4 animate-fade-up">
+    <div className="fixed inset-0 z-50 overflow-y-auto bg-slate-900/80 backdrop-blur-sm flex flex-col items-center justify-start sm:justify-center px-4 py-14 sm:p-4 animate-fade-up">
 
       {/* Control bar (hidden during print) */}
       <div className="fixed top-4 right-4 flex items-center gap-3 print:hidden z-50">
@@ -70,7 +70,7 @@ export const PrintableStandeeModal: React.FC<PrintableStandeeModalProps> = ({
       {/* A5 Printable Card Container */}
       <div
         id="printable-standee"
-        className="relative w-full max-w-[420px] bg-white dark:bg-white rounded-3xl border border-slate-200 p-8 shadow-2xl text-center overflow-hidden print:m-0 print:w-full print:max-w-none print:h-screen print:border-none print:shadow-none print:flex print:flex-col print:items-center print:justify-center"
+        className="relative my-auto mx-auto w-full max-w-[420px] bg-white dark:bg-white rounded-3xl border border-slate-200 p-6 sm:p-8 shadow-2xl text-center overflow-hidden print:m-0 print:w-full print:max-w-none print:h-screen print:border-none print:shadow-none print:flex print:flex-col print:items-center print:justify-center"
       >
         {/* Decorative top gradient strip */}
         <div className="absolute top-0 left-0 right-0 h-1.5 bg-gradient-brand print:hidden" aria-hidden />
@@ -93,7 +93,7 @@ export const PrintableStandeeModal: React.FC<PrintableStandeeModalProps> = ({
         </div>
 
         {/* Big QR Code Frame */}
-        <div className="relative bg-gradient-to-br from-brand-50/50 to-accent-500/5 p-6 rounded-2xl border border-brand-200/60 shadow-md inline-block my-2">
+        <div className="relative bg-gradient-to-br from-brand-50/50 to-accent-500/5 p-5 sm:p-6 rounded-2xl border border-brand-200/60 shadow-md inline-flex flex-col items-center justify-center mx-auto my-2">
           <QRCodeCanvas
             id="qr-canvas"
             value={publicUrl}

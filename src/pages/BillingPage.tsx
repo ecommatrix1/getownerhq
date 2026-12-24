@@ -268,7 +268,7 @@ export const BillingPage: React.FC = () => {
                   Starter
                 </div>
                 <h4 className="text-xl font-extrabold text-slate-900 dark:text-white">
-                  Under 100 Members
+                  Unlimited Members
                 </h4>
                 <div className="flex items-baseline gap-1 my-3">
                   <span className="text-3xl font-extrabold font-mono text-slate-900 dark:text-white">
@@ -280,16 +280,16 @@ export const BillingPage: React.FC = () => {
                 </div>
                 <ul className="space-y-2.5 text-xs font-medium text-slate-600 dark:text-slate-300 mb-6">
                   <li className="flex items-center gap-2">
-                    <Check className="w-4 h-4 text-semantic-green" /> Up to 100
-                    members
-                  </li>
-                  <li className="flex items-center gap-2">
                     <Check className="w-4 h-4 text-semantic-green" /> Unlimited
-                    QR registrations
+                    members & QR standee
                   </li>
                   <li className="flex items-center gap-2">
-                    <Check className="w-4 h-4 text-semantic-green" /> WhatsApp
-                    manual reminders
+                    <Check className="w-4 h-4 text-semantic-green" /> Expiry,
+                    dues & payment ledger
+                  </li>
+                  <li className="flex items-center gap-2">
+                    <Check className="w-4 h-4 text-semantic-green" /> 1-Tap
+                    manual WhatsApp reminders
                   </li>
                 </ul>
               </div>
@@ -311,14 +311,14 @@ export const BillingPage: React.FC = () => {
             <div
               className={`bg-white dark:bg-slate-900 p-6 rounded-2xl border-2 border-brand-500 shadow-md flex flex-col justify-between relative transition-colors`}>
               <div className="absolute -top-3 left-6 bg-gradient-brand text-white font-extrabold text-[9px] uppercase px-3 py-1 rounded-full shadow-glow-brand tracking-wider">
-                Recommended
+                Auto-Pilot · Recommended
               </div>
               <div>
                 <div className="text-[10px] font-bold uppercase tracking-wider text-brand-600 dark:text-brand-400 mb-1 mt-1">
                   Growth
                 </div>
                 <h4 className="text-xl font-extrabold text-slate-900 dark:text-white">
-                  Unlimited
+                  WhatsApp Automation
                 </h4>
                 <div className="flex items-baseline gap-1 my-3">
                   <span className="text-3xl font-extrabold font-mono text-slate-900 dark:text-white">
@@ -328,18 +328,18 @@ export const BillingPage: React.FC = () => {
                     / mo
                   </span>
                 </div>
-                <ul className="space-y-2.5 text-xs font-medium text-slate-600 mb-6">
+                <ul className="space-y-2.5 text-xs font-medium text-slate-600 dark:text-slate-300 mb-6">
                   <li className="flex items-center gap-2">
-                    <Check className="w-4 h-4 text-semantic-green" /> Unlimited
-                    capacity
+                    <Check className="w-4 h-4 text-semantic-green" /> Everything
+                    in Starter (Unlimited)
                   </li>
                   <li className="flex items-center gap-2">
-                    <Check className="w-4 h-4 text-semantic-green" /> Advanced
-                    analytics
+                    <Check className="w-4 h-4 text-semantic-green" /> Automated
+                    9 AM WhatsApp reminders
                   </li>
                   <li className="flex items-center gap-2">
-                    <Check className="w-4 h-4 text-semantic-green" /> Priority
-                    Support
+                    <Check className="w-4 h-4 text-semantic-green" /> Revenue
+                    analytics & Priority Support
                   </li>
                 </ul>
               </div>

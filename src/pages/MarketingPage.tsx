@@ -475,6 +475,9 @@ export const MarketingPage: React.FC<MarketingPageProps> = ({ onNavigate, target
         <div className="text-center mb-12">
           <h2 className="text-3xl font-extrabold text-slate-900 dark:text-white">Simple Flat Pricing</h2>
           <p className="text-sm text-slate-600 dark:text-slate-300 mt-2">Start your 1-month free trial today. No credit card required.</p>
+          <p className="inline-block mt-3 px-3.5 py-1 rounded-full bg-brand-50 dark:bg-brand-500/15 border border-brand-200 dark:border-brand-500/30 text-xs font-bold text-brand-700 dark:text-brand-300">
+            Founding Gym Offer: First 10 gyms in your city get Growth at ₹499/mo for 3 months
+          </p>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-8 max-w-4xl mx-auto">
@@ -483,15 +486,15 @@ export const MarketingPage: React.FC<MarketingPageProps> = ({ onNavigate, target
           <div className="bg-white dark:bg-navy-900/60 border border-slate-200 dark:border-navy-600 p-8 rounded-2xl shadow-soft-light dark:shadow-soft-dark flex flex-col justify-between">
             <div>
               <div className="text-xs font-bold text-brand-600 dark:text-brand-400 uppercase tracking-wider mb-2">Starter Gym</div>
-              <h3 className="text-2xl font-bold text-slate-900 dark:text-white">Under 100 Members</h3>
+              <h3 className="text-2xl font-bold text-slate-900 dark:text-white">Unlimited Members</h3>
               <div className="flex items-baseline gap-1 my-4">
                 <span className="text-4xl font-extrabold text-slate-900 dark:text-white font-mono">₹499</span>
                 <span className="text-xs text-slate-500 dark:text-slate-400">/ month</span>
               </div>
               <ul className="space-y-3 text-sm text-slate-700 dark:text-slate-300 mb-8">
-                <li className="flex items-center gap-2"><Check className="w-4 h-4 text-semantic-green" /> Up to 100 active members</li>
-                <li className="flex items-center gap-2"><Check className="w-4 h-4 text-semantic-green" /> QR code self-registration</li>
-                <li className="flex items-center gap-2"><Check className="w-4 h-4 text-semantic-green" /> 1-Click WhatsApp reminders</li>
+                <li className="flex items-center gap-2"><Check className="w-4 h-4 text-semantic-green" /> Unlimited members & QR self-signup</li>
+                <li className="flex items-center gap-2"><Check className="w-4 h-4 text-semantic-green" /> Expiry, dues & payment ledger</li>
+                <li className="flex items-center gap-2"><Check className="w-4 h-4 text-semantic-green" /> 1-Click manual WhatsApp reminders</li>
                 <li className="flex items-center gap-2"><Check className="w-4 h-4 text-semantic-green" /> Printable A5 Standee poster</li>
               </ul>
             </div>
@@ -506,20 +509,20 @@ export const MarketingPage: React.FC<MarketingPageProps> = ({ onNavigate, target
           {/* Growth Plan — orange highlight */}
           <div className="bg-white dark:bg-navy-900/60 border-2 border-brand-500 p-8 rounded-2xl shadow-soft-light dark:shadow-soft-dark flex flex-col justify-between relative">
             <div className="absolute top-4 right-4 bg-gradient-brand text-white text-[10px] font-bold uppercase px-3 py-1 rounded-full shadow-glow-brand">
-              Most Popular
+              Auto-Pilot · Popular
             </div>
             <div>
               <div className="text-xs font-bold text-brand-600 dark:text-brand-400 uppercase tracking-wider mb-2">Growth Gym</div>
-              <h3 className="text-2xl font-bold text-slate-900 dark:text-white">100+ Members</h3>
+              <h3 className="text-2xl font-bold text-slate-900 dark:text-white">WhatsApp Automation</h3>
               <div className="flex items-baseline gap-1 my-4">
                 <span className="text-4xl font-extrabold text-slate-900 dark:text-white font-mono">₹999</span>
                 <span className="text-xs text-slate-500 dark:text-slate-400">/ month</span>
               </div>
               <ul className="space-y-3 text-sm text-slate-700 dark:text-slate-300 mb-8">
-                <li className="flex items-center gap-2"><Check className="w-4 h-4 text-semantic-green" /> Unlimited members capacity</li>
-                <li className="flex items-center gap-2"><Check className="w-4 h-4 text-semantic-green" /> QR code self-registration</li>
-                <li className="flex items-center gap-2"><Check className="w-4 h-4 text-semantic-green" /> Custom WhatsApp templates</li>
-                <li className="flex items-center gap-2"><Check className="w-4 h-4 text-semantic-green" /> Payment ledger & CSV export</li>
+                <li className="flex items-center gap-2"><Check className="w-4 h-4 text-semantic-green" /> Everything in Starter (Unlimited)</li>
+                <li className="flex items-center gap-2"><Check className="w-4 h-4 text-semantic-green" /> Automated 9 AM WhatsApp reminders (3d, 1d, expiry)</li>
+                <li className="flex items-center gap-2"><Check className="w-4 h-4 text-semantic-green" /> Custom WhatsApp templates & analytics</li>
+                <li className="flex items-center gap-2"><Check className="w-4 h-4 text-semantic-green" /> Priority support & CSV export</li>
               </ul>
             </div>
             <button

@@ -347,8 +347,13 @@ export const WhatsAppTemplatesPage: React.FC = () => {
           const preview = getPreviewText(tpl.body);
           const encodedText = encodeURIComponent(preview);
           const cleanOwnerMobile = (gym?.owner_mobile || '').replace(/\D/g, '').slice(-10);
-          const targetMobile = cleanOwnerMobile.length === 10 ? cleanOwnerMobile : sampleMember.mobile;
-          const sampleWaLink = `https://wa.me/91${targetMobile}?text=${encodedText}`;
+          const hasRealOwnerMobile =
+            cleanOwnerMobile.length === 10 &&
+            cleanOwnerMobile !== '9999999999' &&
+            cleanOwnerMobile !== '9876543210';
+          const sampleWaLink = hasRealOwnerMobile
+            ? `https://wa.me/91${cleanOwnerMobile}?text=${encodedText}`
+            : `https://wa.me/?text=${encodedText}`;
 
           return (
             <div key={tpl.id} className="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-5">

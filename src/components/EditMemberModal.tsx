@@ -13,6 +13,7 @@ export const EditMemberModal: React.FC<EditMemberModalProps> = ({ member, onClos
   const [fullName, setFullName] = useState(member.full_name || '');
   const [mobile, setMobile] = useState(member.mobile || '');
   const [startDate, setStartDate] = useState(member.start_date ? member.start_date.split('T')[0] : '');
+  const [dob, setDob] = useState(member.dob ? member.dob.split('T')[0] : '');
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
 
@@ -37,6 +38,7 @@ export const EditMemberModal: React.FC<EditMemberModalProps> = ({ member, onClos
       full_name: cleanName,
       mobile: cleanMobile,
       start_date: startDate || undefined,
+      dob: dob || null,
     });
     setLoading(false);
 
@@ -148,6 +150,22 @@ export const EditMemberModal: React.FC<EditMemberModalProps> = ({ member, onClos
                 type="date"
                 value={startDate}
                 onChange={(e) => setStartDate(e.target.value)}
+                style={{ colorScheme: 'light dark' }}
+                className="w-full pl-10 pr-4 py-2.5 text-sm font-mono border border-slate-200 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-brand-500/40 focus:border-brand-400 focus:outline-none bg-white dark:bg-slate-900/50 text-slate-900 dark:text-slate-100 transition-all [font-variant-numeric:tabular-nums]"
+              />
+            </div>
+          </div>
+
+          <div>
+            <label className="block text-[11px] font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-2">
+              Date of Birth <span className="text-slate-400 font-normal normal-case">(Optional)</span>
+            </label>
+            <div className="relative">
+              <Calendar className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <input
+                type="date"
+                value={dob}
+                onChange={(e) => setDob(e.target.value)}
                 style={{ colorScheme: 'light dark' }}
                 className="w-full pl-10 pr-4 py-2.5 text-sm font-mono border border-slate-200 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-brand-500/40 focus:border-brand-400 focus:outline-none bg-white dark:bg-slate-900/50 text-slate-900 dark:text-slate-100 transition-all [font-variant-numeric:tabular-nums]"
               />

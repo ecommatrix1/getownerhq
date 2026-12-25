@@ -265,7 +265,7 @@ export const api = {
 
   async updateMemberDetails(
     memberId: string,
-    updates: { full_name?: string; mobile?: string; start_date?: string }
+    updates: { full_name?: string; mobile?: string; start_date?: string; dob?: string | null }
   ) {
     const { data, error } = await supabase
       .from("members")
@@ -299,6 +299,7 @@ export const api = {
     fullName: string,
     mobile: string,
     joinDate?: string,
+    dob?: string,
   ): Promise<{ success: boolean; message: string; member?: Member; code?: string }> {
     // Guard against the fake-gym-id bug from older clients / stale code paths.
     // Real Supabase UUIDs are 36 chars; anything else means the gym is bogus.
@@ -321,6 +322,7 @@ export const api = {
           mobile: cleanMobile,
           status: "pending",
           start_date: joinDate || null,
+          dob: dob || null,
         })
         .select()
         .single();
@@ -364,8 +366,8 @@ export const api = {
     }
   },
 
-  async addMemberManual(gymId: string, fullName: string, mobile: string) {
-    return this.registerMemberPublic(gymId, fullName, mobile);
+  async addMemberManual(gymId: string, fullName: string, mobile: string, dob?: string) {
+    return this.registerMemberPublic(gymId, fullName, mobile, undefined, dob);
   },
 
   async recordPartialPayment(

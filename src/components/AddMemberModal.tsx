@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from "react";
-import { X, UserPlus, Phone, User, AlertCircle } from "lucide-react";
+import { X, UserPlus, Phone, User, AlertCircle, Calendar, MessageCircle, CheckCircle2 } from "lucide-react";
 import { api } from "../lib/api";
 import { useDashboard } from "./DashboardContext";
 
@@ -16,6 +16,8 @@ export const AddMemberModal: React.FC<AddMemberModalProps> = ({
 }) => {
   const [fullName, setFullName] = useState("");
   const [mobile, setMobile] = useState("");
+  const [dob, setDob] = useState("");
+  const [addedMember, setAddedMember] = useState<{ name: string; mobile: string } | null>(null);
   const [errorMsg, setErrorMsg] = useState("");
   const [loading, setLoading] = useState(false);
   const { gym } = useDashboard();
@@ -24,6 +26,8 @@ export const AddMemberModal: React.FC<AddMemberModalProps> = ({
     if (isOpen) {
       setFullName("");
       setMobile("");
+      setDob("");
+      setAddedMember(null);
       setErrorMsg("");
       setLoading(false);
     }
@@ -50,12 +54,13 @@ export const AddMemberModal: React.FC<AddMemberModalProps> = ({
     }
 
     setLoading(true);
-    const res = await api.addMemberManual(gym.id, fullName, mobile);
+    const cleanMobile = mobile.replace(/\D/g, "");
+    const res = await api.addMemberManual(gym.id, fullName, mobile, dob || undefined);
 
     setLoading(false);
     if (res.success) {
       onSuccess();
-      onClose();
+      setAddedMember({ name: fullName.trim(), mobile: cleanMobile });
     } else {
       setErrorMsg(res.message);
     }
@@ -101,6 +106,39 @@ export const AddMemberModal: React.FC<AddMemberModalProps> = ({
           </div>
         </div>
 
+        {addedMember ? (
+          <div className="p-6 space-y-5 text-center">
+            <div className="w-14 h-14 rounded-full bg-emerald-50 dark:bg-emerald-500/15 text-emerald-600 mx-auto flex items-center justify-center">
+              <CheckCircle2 className="w-8 h-8" />
+            </div>
+            <div>
+              <h4 className="text-lg font-extrabold text-slate-900 dark:text-slate-100">
+                {addedMember.name} Added!
+              </h4>
+              <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
+                Send a quick welcome message on WhatsApp or return to your dashboard.
+              </p>
+            </div>
+            <div className="space-y-2.5">
+              <a
+                href={`https://wa.me/91${addedMember.mobile}?text=${encodeURIComponent(`Welcome to ${gym?.name || 'our gym'}, ${addedMember.name}! We're excited to have you train with us. Please check in at reception to activate your plan.`)}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="w-full inline-flex items-center justify-center gap-2 py-3 px-4 bg-gradient-to-r from-emerald-500 to-emerald-600 text-white rounded-xl font-bold text-sm hover:shadow-lg transition-all"
+              >
+                <MessageCircle className="w-4 h-4" />
+                Send Welcome on WhatsApp
+              </a>
+              <button
+                type="button"
+                onClick={onClose}
+                className="w-full py-2.5 bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 rounded-xl font-bold text-sm hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors"
+              >
+                Done
+              </button>
+            </div>
+          </div>
+        ) : (
         <form onSubmit={handleSubmit} className="p-6 space-y-5">
           {errorMsg && (
             <div className="p-3 bg-rose-50 dark:bg-rose-500/15 border border-rose-200 dark:border-rose-500/30 text-rose-700 dark:text-rose-300 text-sm rounded-xl flex items-center gap-2 font-medium animate-fade-up">
@@ -147,6 +185,22 @@ export const AddMemberModal: React.FC<AddMemberModalProps> = ({
             </div>
           </div>
 
+          <div>
+            <label className="block text-[11px] font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-2">
+              Date of Birth <span className="text-slate-400 font-normal normal-case">(Optional · for Birthday Wishes)</span>
+            </label>
+            <div className="relative">
+              <Calendar className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <input
+                type="date"
+                value={dob}
+                onChange={(e) => setDob(e.target.value)}
+                style={{ colorScheme: "light dark" }}
+                className="w-full pl-10 pr-3 py-2.5 text-sm font-mono border border-slate-200 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-brand-500/40 focus:border-brand-400 focus:outline-none bg-white dark:bg-slate-900/50 text-slate-900 dark:text-slate-100 transition-all [font-variant-numeric:tabular-nums]"
+              />
+            </div>
+          </div>
+
           <div className="pt-2 flex justify-end items-center gap-3">
             <button
               type="button"
@@ -174,6 +228,7 @@ export const AddMemberModal: React.FC<AddMemberModalProps> = ({
             </button>
           </div>
         </form>
+        )}
       </div>
     </div>
   );

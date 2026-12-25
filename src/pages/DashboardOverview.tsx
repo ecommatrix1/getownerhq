@@ -222,9 +222,36 @@ export const DashboardOverview: React.FC<DashboardOverviewProps> = ({ onNavigate
     }
   };
 
+  const birthdaysToday = useMemo(() => {
+    const now = new Date();
+    const mm = String(now.getMonth() + 1).padStart(2, '0');
+    const dd = String(now.getDate()).padStart(2, '0');
+    const todayMmDd = `${mm}-${dd}`;
+    return members.filter((m) => m.dob && m.dob.slice(5, 10) === todayMmDd);
+  }, [members]);
+
   const getWhatsAppLink = (member: Member) => {
-    const text = encodeURIComponent(`Hi ${member.full_name}, your gym membership at ${gym?.name} ${getEffectiveStatus(member) === 'expired' ? 'has expired' : 'is active'}.`);
-    return `https://wa.me/91${member.mobile}?text=${text}`;
+    const plan = plans.find((p) => p.id === (member.plan_id || member.current_plan_id));
+    const status = getEffectiveStatus(member);
+    const formattedExpiry = member.expiry_date
+      ? new Date(member.expiry_date).toLocaleDateString('en-GB', {
+          day: '2-digit',
+          month: 'short',
+          year: 'numeric',
+        })
+      : null;
+
+    let msg = '';
+    if (status === 'pending') {
+      msg = `Welcome to ${gym?.name || 'our gym'}, ${member.full_name}! Your pass is ready — please check in at reception to activate your plan.`;
+    } else if (status === 'expired') {
+      msg = `Hi ${member.full_name}, your ${plan?.name || 'gym'} membership at ${gym?.name || 'our gym'} expired on ${formattedExpiry || 'recently'}. Please renew to continue your workouts without interruption!`;
+    } else if (status === 'expiring') {
+      msg = `Hi ${member.full_name}, your ${plan?.name || 'gym'} membership at ${gym?.name || 'our gym'} expires on ${formattedExpiry || 'soon'}. Please renew on time to continue your workouts!`;
+    } else {
+      msg = `Hi ${member.full_name}, your ${plan?.name || 'gym'} membership at ${gym?.name || 'our gym'} is active until ${formattedExpiry || 'your next billing date'}. Keep training!`;
+    }
+    return `https://wa.me/91${member.mobile}?text=${encodeURIComponent(msg)}`;
   };
 
   if (loading) return null;
@@ -301,6 +328,34 @@ export const DashboardOverview: React.FC<DashboardOverviewProps> = ({ onNavigate
           </>
         );
       })()}
+
+      {/* Birthdays Today Banner */}
+      {birthdaysToday.length > 0 && (
+        <div className="bg-gradient-to-r from-amber-50 to-orange-50 dark:from-amber-500/10 dark:to-orange-500/10 border border-amber-200 dark:border-amber-500/30 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <div className="text-xs font-extrabold uppercase tracking-wider text-amber-700 dark:text-amber-300">
+              🎂 Birthdays Today ({birthdaysToday.length})
+            </div>
+            <p className="text-xs text-slate-600 dark:text-slate-300 mt-0.5">
+              Send a 1-tap birthday wish on WhatsApp to build member loyalty.
+            </p>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            {birthdaysToday.map((b) => (
+              <a
+                key={b.id}
+                href={`https://wa.me/91${b.mobile}?text=${encodeURIComponent(`Happy Birthday ${b.full_name}! Wishing you strength, health & great workouts ahead — Team ${gym?.name || 'getOwnerHQ'}`)}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm transition-colors"
+              >
+                <MessageSquare className="w-3.5 h-3.5" />
+                Wish {b.full_name}
+              </a>
+            ))}
+          </div>
+        </div>
+      )}
 
       {/* Search & Sort */}
       <div className="card-premium p-3 sm:p-4 mb-4 flex flex-col sm:flex-row gap-3">

@@ -38,6 +38,7 @@ export interface Member {
   current_plan_id?: string | null;
   start_date?: string | null;
   expiry_date?: string | null;
+  dob?: string | null;
   amount_paid?: number;
   payment_mode?: PaymentMode;
   outstanding_dues?: number;

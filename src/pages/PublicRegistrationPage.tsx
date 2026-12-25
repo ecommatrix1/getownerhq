@@ -55,6 +55,7 @@ export const PublicRegistrationPage: React.FC<PublicRegistrationPageProps> = ({ 
   const [fullName, setFullName] = useState('');
   const [mobile, setMobile] = useState('');
   const [joinDate, setJoinDate] = useState(() => new Date().toISOString().split('T')[0]);
+  const [dob, setDob] = useState('');
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
 
@@ -128,7 +129,7 @@ export const PublicRegistrationPage: React.FC<PublicRegistrationPageProps> = ({ 
     if (cleanMobile.length < 10) { setErrorMsg('Please enter a valid 10-digit mobile phone number.'); return; }
 
     setLoading(true);
-    const res = await api.registerMemberPublic(gym.id, cleanName, cleanMobile, joinDate);
+    const res = await api.registerMemberPublic(gym.id, cleanName, cleanMobile, joinDate, dob || undefined);
     setLoading(false);
 
     if (!res.success) { setErrorMsg(res.message); return; }
@@ -139,6 +140,7 @@ export const PublicRegistrationPage: React.FC<PublicRegistrationPageProps> = ({ 
     setStep(1);
     setFullName('');
     setMobile('');
+    setDob('');
     setErrorMsg('');
   };
 
@@ -309,6 +311,20 @@ export const PublicRegistrationPage: React.FC<PublicRegistrationPageProps> = ({ 
                     <Sparkles className="w-3 h-3 text-amber-500" />
                     Don't remember? Leave today's date — reception can update it later.
                   </p>
+                </div>
+
+                {/* Date of Birth (optional) */}
+                <div>
+                  <label className="flex items-center justify-between text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-[0.1em] mb-2">
+                    <span>Date of Birth</span>
+                    <span className="text-[10px] font-medium text-slate-400 normal-case tracking-normal">Optional · Birthday wishes</span>
+                  </label>
+                  <input
+                    type="date"
+                    value={dob}
+                    onChange={(e) => setDob(e.target.value)}
+                    className="w-full px-4 py-3.5 text-sm font-medium border border-slate-200 dark:border-navy-600 rounded-xl bg-white dark:bg-navy-900/50 focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 focus:outline-none transition-all"
+                  />
                 </div>
 
                 {/* Consent & Communication notice */}

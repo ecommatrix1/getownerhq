@@ -85,7 +85,7 @@ export const Navbar: React.FC<NavbarProps> = ({ onNavigate, currentRoute }) => {
           <NavLink onClick={() => scrollToSection('pricing')}>Pricing</NavLink>
           <NavLink onClick={() => scrollToSection('faq')}>FAQ</NavLink>
           <NavLink onClick={() => scrollToSection('contact')}>Contact</NavLink>
-          <NavLink onClick={() => handleNav('/login')} active={isActive('/login')}>Login</NavLink>
+          <NavLink onClick={() => handleNav('/signup')} active={isActive('/signup')}>Sign Up</NavLink>
         </nav>
 
         {/* Desktop CTA */}

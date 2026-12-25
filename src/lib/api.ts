@@ -29,41 +29,17 @@ export const api = {
     if (!sessionData?.session) return null;
 
     const userId = sessionData.session.user.id;
-    const userEmail = sessionData.session.user.email || 'owner@gym.com';
 
     const { data, error } = await supabase
       .from("gyms")
       .select("*")
       .eq("owner_user_id", userId)
+      .order("created_at", { ascending: true })
+      .limit(1)
       .maybeSingle();
 
     if (!error && data) {
       return data as Gym;
-    }
-
-    // Auto-Recovery: If authenticated user has an auth account but missing gym profile row
-    console.warn("[getCurrentGym] Authenticated user missing gym profile row. Creating auto-recovery profile...");
-    const gymName = userEmail.split('@')[0].toUpperCase() + " GYM";
-    const baseSlug = gymName.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
-    const slug = `${baseSlug || 'my-gym'}-${Date.now().toString().slice(-4)}`;
-
-    const { data: newGym, error: insertError } = await supabase
-      .from("gyms")
-      .insert({
-        owner_user_id: userId,
-        name: gymName,
-        slug: slug,
-        city: 'Main Branch',
-        owner_name: 'Gym Owner',
-        owner_mobile: '9999999999',
-        subscription_status: 'trial',
-        subscription_plan: 'Starter'
-      })
-      .select()
-      .single();
-
-    if (!insertError && newGym) {
-      return newGym as Gym;
     }
 
     return null;
@@ -179,12 +155,18 @@ export const api = {
       slug = `${baseSlug}-${counter++}`;
     }
 
+    const trialEndsAt = new Date();
+    trialEndsAt.setDate(trialEndsAt.getDate() + 30);
+
     const payload = {
       owner_user_id: authData.user.id,
       name: gymName.trim(),
       slug,
       city: city.trim(),
       owner_name: email.split("@")[0],
+      subscription_status: "trial" as const,
+      subscription_plan: "Starter",
+      trial_ends_at: trialEndsAt.toISOString(),
     };
 
     console.log("[SignUp] Gym Insert Payload:", payload);
@@ -235,11 +217,29 @@ export const api = {
 
   async signInOwner(email: string, pass: string) {
     const cleanEmail = email.trim().toLowerCase();
-    const { error } = await supabase.auth.signInWithPassword({
+    const { data, error } = await supabase.auth.signInWithPassword({
       email: cleanEmail,
       password: pass,
     });
     if (error) return { success: false, message: error.message };
+
+    if (data?.user) {
+      const { data: gymRow } = await supabase
+        .from("gyms")
+        .select("id")
+        .eq("owner_user_id", data.user.id)
+        .limit(1)
+        .maybeSingle();
+
+      if (!gymRow) {
+        await supabase.auth.signOut();
+        return {
+          success: false,
+          message: "No gym account found for this email. Please Sign Up first.",
+        };
+      }
+    }
+
     return { success: true, message: "Logged in successfully" };
   },
 
@@ -265,7 +265,7 @@ export const api = {
 
   async updateMemberDetails(
     memberId: string,
-    updates: { full_name?: string; mobile?: string; start_date?: string; dob?: string | null }
+    updates: { full_name?: string; mobile?: string; start_date?: string; expiry_date?: string | null; dob?: string | null }
   ) {
     const { data, error } = await supabase
       .from("members")

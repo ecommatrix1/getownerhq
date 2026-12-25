@@ -1,21 +1,39 @@
 import React, { useState } from 'react';
 import { X, User, Phone, Calendar, Edit3, AlertCircle } from 'lucide-react';
-import { Member } from '../types';
+import { Member, GymPlan } from '../types';
 import { api } from '../lib/api';
 
 interface EditMemberModalProps {
   member: Member;
+  plans?: GymPlan[];
   onClose: () => void;
   onSuccess: () => void;
 }
 
-export const EditMemberModal: React.FC<EditMemberModalProps> = ({ member, onClose, onSuccess }) => {
+export const EditMemberModal: React.FC<EditMemberModalProps> = ({ member, plans = [], onClose, onSuccess }) => {
   const [fullName, setFullName] = useState(member.full_name || '');
   const [mobile, setMobile] = useState(member.mobile || '');
   const [startDate, setStartDate] = useState(member.start_date ? member.start_date.split('T')[0] : '');
+  const [expiryDate, setExpiryDate] = useState(member.expiry_date ? member.expiry_date.split('T')[0] : '');
   const [dob, setDob] = useState(member.dob ? member.dob.split('T')[0] : '');
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
+
+  const handleStartDateChange = (newStart: string) => {
+    setStartDate(newStart);
+    if (!newStart) return;
+    const start = new Date(newStart);
+    if (isNaN(start.getTime())) return;
+    const matchedPlan = plans.find((p) => p.id === (member.plan_id || member.current_plan_id));
+    const durationMonths = matchedPlan?.duration_months || 1;
+    const targetMonth = start.getMonth() + durationMonths;
+    const nextExpiry = new Date(start);
+    nextExpiry.setMonth(targetMonth);
+    if (nextExpiry.getMonth() !== targetMonth % 12) {
+      nextExpiry.setDate(0);
+    }
+    setExpiryDate(nextExpiry.toISOString().split('T')[0]);
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -38,6 +56,7 @@ export const EditMemberModal: React.FC<EditMemberModalProps> = ({ member, onClos
       full_name: cleanName,
       mobile: cleanMobile,
       start_date: startDate || undefined,
+      expiry_date: expiryDate || null,
       dob: dob || null,
     });
     setLoading(false);
@@ -140,19 +159,37 @@ export const EditMemberModal: React.FC<EditMemberModalProps> = ({ member, onClos
             </div>
           </div>
 
-          <div>
-            <label className="block text-[11px] font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-2">
-              Join / Start Date
-            </label>
-            <div className="relative">
-              <Calendar className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-              <input
-                type="date"
-                value={startDate}
-                onChange={(e) => setStartDate(e.target.value)}
-                style={{ colorScheme: 'light dark' }}
-                className="w-full pl-10 pr-4 py-2.5 text-sm font-mono border border-slate-200 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-brand-500/40 focus:border-brand-400 focus:outline-none bg-white dark:bg-slate-900/50 text-slate-900 dark:text-slate-100 transition-all [font-variant-numeric:tabular-nums]"
-              />
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label className="block text-[11px] font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-2">
+                Join / Start Date
+              </label>
+              <div className="relative">
+                <Calendar className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <input
+                  type="date"
+                  value={startDate}
+                  onChange={(e) => handleStartDateChange(e.target.value)}
+                  style={{ colorScheme: 'light dark' }}
+                  className="w-full pl-10 pr-3 py-2.5 text-sm font-mono border border-slate-200 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-brand-500/40 focus:border-brand-400 focus:outline-none bg-white dark:bg-slate-900/50 text-slate-900 dark:text-slate-100 transition-all [font-variant-numeric:tabular-nums]"
+                />
+              </div>
+            </div>
+
+            <div>
+              <label className="block text-[11px] font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-2">
+                Expiry Date
+              </label>
+              <div className="relative">
+                <Calendar className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <input
+                  type="date"
+                  value={expiryDate}
+                  onChange={(e) => setExpiryDate(e.target.value)}
+                  style={{ colorScheme: 'light dark' }}
+                  className="w-full pl-10 pr-3 py-2.5 text-sm font-mono border border-slate-200 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-brand-500/40 focus:border-brand-400 focus:outline-none bg-white dark:bg-slate-900/50 text-slate-900 dark:text-slate-100 transition-all [font-variant-numeric:tabular-nums]"
+                />
+              </div>
             </div>
           </div>
 

@@ -668,6 +668,7 @@ export const DashboardOverview: React.FC<DashboardOverviewProps> = ({ onNavigate
       {isEditModalOpen && selectedMemberForEdit && (
         <EditMemberModal
           member={selectedMemberForEdit}
+          plans={plans}
           onClose={() => {
             setIsEditModalOpen(false);
             setSelectedMemberForEdit(null);

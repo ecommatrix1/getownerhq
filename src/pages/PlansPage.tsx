@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Layers, Plus, Trash2, CheckCircle, Loader2, Sparkles } from 'lucide-react';
+import { Layers, Plus, Trash2, CheckCircle, Loader2, Sparkles, Edit3, Save, X } from 'lucide-react';
 import { api } from '../lib/api';
 import { GymPlan, Gym } from '../types';
 
@@ -8,10 +8,16 @@ export const PlansPage: React.FC = () => {
   const [plans, setPlans] = useState<GymPlan[]>([]);
   const [loading, setLoading] = useState(true);
 
-  // New plan state
+  // New plan state (strings prevent leading-zero lock like "02000")
   const [newPlanName, setNewPlanName] = useState('');
-  const [newPlanDuration, setNewPlanDuration] = useState(1);
-  const [newPlanPrice, setNewPlanPrice] = useState(1500);
+  const [newPlanDuration, setNewPlanDuration] = useState('1');
+  const [newPlanPrice, setNewPlanPrice] = useState('1500');
+
+  // Inline edit state
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [editName, setEditName] = useState('');
+  const [editDuration, setEditDuration] = useState('1');
+  const [editPrice, setEditPrice] = useState('1500');
 
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
@@ -30,16 +36,41 @@ export const PlansPage: React.FC = () => {
 
   const handleAddPlan = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!newPlanName.trim() || !gym) return;
+    const durationNum = parseInt(newPlanDuration, 10);
+    const priceNum = parseInt(newPlanPrice, 10);
+    if (!newPlanName.trim() || !gym || isNaN(durationNum) || durationNum < 1 || isNaN(priceNum) || priceNum < 0) return;
 
-    const res = await api.addPlan(gym.id, newPlanName.trim(), Number(newPlanDuration), Number(newPlanPrice));
+    const res = await api.addPlan(gym.id, newPlanName.trim(), durationNum, priceNum);
     if (res.success && res.data) {
       setPlans(prev => [...prev, res.data as GymPlan]);
       setNewPlanName('');
-      setNewPlanDuration(1);
-      setNewPlanPrice(1500);
+      setNewPlanDuration('1');
+      setNewPlanPrice('1500');
       setToastMessage('New membership plan tier created successfully!');
       setTimeout(() => setToastMessage(null), 4000);
+    }
+  };
+
+  const startEditPlan = (plan: GymPlan) => {
+    setEditingId(plan.id);
+    setEditName(plan.name);
+    setEditDuration(String(plan.duration_months));
+    setEditPrice(String(plan.price));
+  };
+
+  const handleSavePlan = async (planId: string) => {
+    const durationNum = parseInt(editDuration, 10);
+    const priceNum = parseInt(editPrice, 10);
+    if (!editName.trim() || isNaN(durationNum) || durationNum < 1 || isNaN(priceNum) || priceNum < 0) return;
+
+    const res = await api.updatePlan(planId, editName.trim(), durationNum, priceNum);
+    if (res.success && res.data) {
+      setPlans(prev => prev.map(p => (p.id === planId ? (res.data as GymPlan) : p)));
+      setEditingId(null);
+      setToastMessage('Membership plan updated!');
+      setTimeout(() => setToastMessage(null), 4000);
+    } else {
+      alert(res.message || 'Failed to update plan.');
     }
   };
 
@@ -50,6 +81,8 @@ export const PlansPage: React.FC = () => {
         setPlans(prev => prev.filter(p => p.id !== id));
         setToastMessage('Membership plan removed.');
         setTimeout(() => setToastMessage(null), 4000);
+      } else {
+        alert(res.message || 'Cannot delete this plan because members are currently using it. You can edit it instead!');
       }
     }
   };
@@ -88,32 +121,98 @@ export const PlansPage: React.FC = () => {
 
       {/* Grid: Existing Plans */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-        {plans.map((p) => (
-          <div key={p.id} className="bg-white dark:bg-[#121215] p-6 rounded-2xl border-2 border-slate-300 dark:border-zinc-800 shadow-md flex flex-col justify-between space-y-4 hover:border-brand-400 transition-colors">
-            <div>
-              <div className="flex items-center justify-between mb-2">
-                <span className="text-xs font-extrabold uppercase tracking-wider text-brand-600 dark:text-brand-400 bg-brand-50 dark:bg-brand-500/10 px-2.5 py-1 rounded-full border border-brand-200/50 dark:border-brand-500/20">
-                  {p.duration_months} Month{p.duration_months > 1 ? 's' : ''} Tier
-                </span>
-                <button
-                  onClick={() => handleDeletePlan(p.id)}
-                  className="p-1.5 text-slate-400 hover:text-red-600 transition-colors rounded-lg hover:bg-red-50 dark:hover:bg-red-950/40"
-                  title="Delete Plan"
-                >
-                  <Trash2 className="w-4 h-4" />
-                </button>
-              </div>
+        {plans.map((p) => {
+          const isEditing = editingId === p.id;
+          return (
+            <div key={p.id} className="bg-white dark:bg-[#121215] p-6 rounded-2xl border-2 border-slate-300 dark:border-zinc-800 shadow-md flex flex-col justify-between space-y-4 hover:border-brand-400 transition-colors">
+              {isEditing ? (
+                <div className="space-y-3">
+                  <div>
+                    <label className="block text-[10px] font-extrabold text-slate-500 uppercase mb-1">Plan Name</label>
+                    <input
+                      type="text"
+                      value={editName}
+                      onChange={(e) => setEditName(e.target.value)}
+                      className="w-full text-sm font-bold text-slate-900 dark:text-white p-2 border border-slate-300 dark:border-zinc-700 rounded-xl bg-white dark:bg-zinc-800 focus:outline-none focus:ring-2 focus:ring-brand-500/40"
+                    />
+                  </div>
+                  <div className="grid grid-cols-2 gap-2">
+                    <div>
+                      <label className="block text-[10px] font-extrabold text-slate-500 uppercase mb-1">Months</label>
+                      <input
+                        type="text"
+                        inputMode="numeric"
+                        value={editDuration}
+                        onChange={(e) => setEditDuration(e.target.value.replace(/\D/g, ''))}
+                        className="w-full text-sm font-mono font-bold text-slate-900 dark:text-white p-2 border border-slate-300 dark:border-zinc-700 rounded-xl bg-white dark:bg-zinc-800 focus:outline-none focus:ring-2 focus:ring-brand-500/40"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[10px] font-extrabold text-slate-500 uppercase mb-1">Price (₹)</label>
+                      <input
+                        type="text"
+                        inputMode="numeric"
+                        value={editPrice}
+                        onChange={(e) => setEditPrice(e.target.value.replace(/\D/g, ''))}
+                        className="w-full text-sm font-mono font-bold text-slate-900 dark:text-white p-2 border border-slate-300 dark:border-zinc-700 rounded-xl bg-white dark:bg-zinc-800 focus:outline-none focus:ring-2 focus:ring-brand-500/40"
+                      />
+                    </div>
+                  </div>
+                  <div className="flex items-center justify-end gap-2 pt-1">
+                    <button
+                      type="button"
+                      onClick={() => setEditingId(null)}
+                      className="px-3 py-1.5 text-xs font-bold text-slate-500 hover:text-slate-800 rounded-lg flex items-center gap-1"
+                    >
+                      <X className="w-3.5 h-3.5" /> Cancel
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleSavePlan(p.id)}
+                      className="px-3 py-1.5 text-xs font-bold bg-brand-500 hover:bg-brand-600 text-white rounded-lg flex items-center gap-1"
+                    >
+                      <Save className="w-3.5 h-3.5" /> Save
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <>
+                  <div>
+                    <div className="flex items-center justify-between mb-2">
+                      <span className="text-xs font-extrabold uppercase tracking-wider text-brand-600 dark:text-brand-400 bg-brand-50 dark:bg-brand-500/10 px-2.5 py-1 rounded-full border border-brand-200/50 dark:border-brand-500/20">
+                        {p.duration_months} Month{p.duration_months > 1 ? 's' : ''} Tier
+                      </span>
+                      <div className="flex items-center gap-1">
+                        <button
+                          onClick={() => startEditPlan(p)}
+                          className="p-1.5 text-slate-400 hover:text-brand-600 transition-colors rounded-lg hover:bg-brand-50 dark:hover:bg-brand-500/10"
+                          title="Edit Plan"
+                        >
+                          <Edit3 className="w-4 h-4" />
+                        </button>
+                        <button
+                          onClick={() => handleDeletePlan(p.id)}
+                          className="p-1.5 text-slate-400 hover:text-red-600 transition-colors rounded-lg hover:bg-red-50 dark:hover:bg-red-950/40"
+                          title="Delete Plan"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      </div>
+                    </div>
 
-              <h3 className="text-lg font-black text-slate-900 dark:text-white mt-2">{p.name}</h3>
-              <p className="text-xs font-medium text-slate-600 dark:text-slate-400 mt-1">Full access to gym facilities & trainer guidance.</p>
-            </div>
+                    <h3 className="text-lg font-black text-slate-900 dark:text-white mt-2">{p.name}</h3>
+                    <p className="text-xs font-medium text-slate-600 dark:text-slate-400 mt-1">Full access to gym facilities & trainer guidance.</p>
+                  </div>
 
-            <div className="pt-4 border-t border-slate-200 dark:border-zinc-800 flex items-baseline justify-between">
-              <span className="text-xs font-bold text-slate-500 uppercase tracking-wider">Price</span>
-              <span className="text-2xl font-black text-slate-900 dark:text-white font-mono">₹{p.price.toLocaleString()}</span>
+                  <div className="pt-4 border-t border-slate-200 dark:border-zinc-800 flex items-baseline justify-between">
+                    <span className="text-xs font-bold text-slate-500 uppercase tracking-wider">Price</span>
+                    <span className="text-2xl font-black text-slate-900 dark:text-white font-mono">₹{p.price.toLocaleString()}</span>
+                  </div>
+                </>
+              )}
             </div>
-          </div>
-        ))}
+          );
+        })}
       </div>
 
       {/* Form: Add New Plan Tier */}
@@ -144,12 +243,11 @@ export const PlansPage: React.FC = () => {
                 Duration (Months)
               </label>
               <input
-                type="number"
-                min="1"
-                max="36"
+                type="text"
+                inputMode="numeric"
                 placeholder="1"
                 value={newPlanDuration}
-                onChange={(e) => setNewPlanDuration(Number(e.target.value))}
+                onChange={(e) => setNewPlanDuration(e.target.value.replace(/\D/g, ''))}
                 className="w-full text-sm font-mono font-bold text-slate-900 dark:text-white p-2.5 border-2 border-slate-300 dark:border-zinc-700 rounded-xl bg-white dark:bg-zinc-800 focus:ring-2 focus:ring-brand-500/40 focus:border-brand-500 focus:outline-none shadow-sm"
                 required
               />
@@ -160,11 +258,11 @@ export const PlansPage: React.FC = () => {
                 Price (₹)
               </label>
               <input
-                type="number"
-                min="0"
+                type="text"
+                inputMode="numeric"
                 placeholder="1500"
                 value={newPlanPrice}
-                onChange={(e) => setNewPlanPrice(Number(e.target.value))}
+                onChange={(e) => setNewPlanPrice(e.target.value.replace(/\D/g, ''))}
                 className="w-full text-sm font-mono font-bold text-slate-900 dark:text-white p-2.5 border-2 border-slate-300 dark:border-zinc-700 rounded-xl bg-white dark:bg-zinc-800 focus:ring-2 focus:ring-brand-500/40 focus:border-brand-500 focus:outline-none shadow-sm"
                 required
               />

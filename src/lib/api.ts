@@ -582,6 +582,21 @@ export const api = {
     return { success: !error, data: data as GymPlan, message: error?.message };
   },
 
+  async updatePlan(
+    planId: string,
+    name: string,
+    duration_months: number,
+    price: number,
+  ) {
+    const { data, error } = await supabase
+      .from("gym_plans")
+      .update({ name, duration_months, price })
+      .eq("id", planId)
+      .select()
+      .single();
+    return { success: !error, data: data as GymPlan, message: error?.message };
+  },
+
   async deletePlan(planId: string) {
     const { error } = await supabase
       .from("gym_plans")

@@ -52,9 +52,9 @@ export const DashboardOverview: React.FC<DashboardOverviewProps> = ({ onNavigate
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
-  const loadData = useCallback(async () => {
+  const loadData = useCallback(async (silent = false) => {
     if (gym) {
-      setLoading(true);
+      if (!silent) setLoading(true);
       const [fetchedMembers, fetchedPlans, fetchedPayments] = await Promise.all([
         api.getMembers(gym.id),
         api.getGymPlans(gym.id),
@@ -64,17 +64,25 @@ export const DashboardOverview: React.FC<DashboardOverviewProps> = ({ onNavigate
       setPlans(fetchedPlans);
       setPayments(fetchedPayments);
     }
-    setLoading(false);
+    if (!silent) setLoading(false);
   }, [gym]);
 
   useEffect(() => {
     loadData();
 
-    // 1. Listen for window focus to refetch stale state
-    const handleFocus = () => loadData();
-    window.addEventListener('focus', handleFocus);
+    // 1. Silent refresh when tab/mobile browser regains focus or visibility
+    const handleSilentRefresh = () => {
+      if (!document.hidden) loadData(true);
+    };
+    window.addEventListener('focus', handleSilentRefresh);
+    document.addEventListener('visibilitychange', handleSilentRefresh);
 
-    // 2. Realtime listener for members table changes
+    // 2. Fallback 15s background poll so new QR signups appear without manual refresh
+    const pollTimer = window.setInterval(() => {
+      if (!document.hidden) loadData(true);
+    }, 15000);
+
+    // 3. Realtime listener for members table changes
     let channel: any = null;
     if (gym?.id) {
       channel = supabase
@@ -83,14 +91,16 @@ export const DashboardOverview: React.FC<DashboardOverviewProps> = ({ onNavigate
           'postgres_changes',
           { event: '*', schema: 'public', table: 'members', filter: `gym_id=eq.${gym.id}` },
           () => {
-            loadData();
+            loadData(true);
           }
         )
         .subscribe();
     }
 
     return () => {
-      window.removeEventListener('focus', handleFocus);
+      window.removeEventListener('focus', handleSilentRefresh);
+      document.removeEventListener('visibilitychange', handleSilentRefresh);
+      window.clearInterval(pollTimer);
       if (channel) {
         supabase.removeChannel(channel);
       }

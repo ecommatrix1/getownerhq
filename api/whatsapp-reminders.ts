@@ -72,6 +72,53 @@ function normalizePhone(phone: string): string {
 }
 
 /**
+ * Report 9 AM cron errors directly to Sentry via HTTP Envelope API
+ * Uses SENTRY_DSN or VITE_SENTRY_DSN with zero extra dependencies.
+ */
+async function reportCronAlertToSentry(message: string, extra: Record<string, unknown>) {
+  const dsn = process.env.SENTRY_DSN || process.env.VITE_SENTRY_DSN;
+  if (!dsn) return;
+
+  try {
+    const parsed = new URL(dsn);
+    const publicKey = parsed.username;
+    const projectId = parsed.pathname.replace(/^\/+/, '');
+    if (!publicKey || !projectId) return;
+
+    const eventId = crypto.randomBytes(16).toString('hex');
+    const nowIso = new Date().toISOString();
+    const envelopeUrl = `${parsed.protocol}//${parsed.host}/api/${projectId}/envelope/`;
+
+    const envelope = [
+      JSON.stringify({ event_id: eventId, sent_at: nowIso }),
+      JSON.stringify({ type: 'event' }),
+      JSON.stringify({
+        event_id: eventId,
+        timestamp: Math.floor(Date.now() / 1000),
+        platform: 'node',
+        level: 'error',
+        environment: process.env.VERCEL_ENV || process.env.NODE_ENV || 'production',
+        server_name: 'vercel-cron',
+        tags: { cron: 'whatsapp-reminders', component: 'api/whatsapp-reminders' },
+        message: { formatted: message },
+        extra,
+      }),
+    ].join('\n');
+
+    await fetch(envelopeUrl, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/x-sentry-envelope',
+        'X-Sentry-Auth': `Sentry sentry_version=7, sentry_key=${publicKey}, sentry_client=ownerhq-cron/1.0`,
+      },
+      body: envelope,
+    });
+  } catch (sentryErr) {
+    console.warn('[WhatsApp Reminders] Failed to report alert to Sentry:', sentryErr);
+  }
+}
+
+/**
  * Automated Expiry Reminders Dispatcher
  * Runs on cron schedule (e.g. daily at 09:00 AM IST)
  * Scans gyms with active official WhatsApp accounts and dispatches renewal reminders.
@@ -133,6 +180,7 @@ export default async function handler(req: any, res: any) {
 
     if (gymsErr) {
       console.error('[WhatsApp Reminders] Failed to fetch gyms:', gymsErr);
+      await reportCronAlertToSentry('[9 AM Cron] Failed to fetch gyms from Supabase', { error: gymsErr.message });
       return res.status(500).json({ error: gymsErr.message });
     }
 
@@ -143,6 +191,7 @@ export default async function handler(req: any, res: any) {
 
     if (accErr) {
       console.error('[WhatsApp Reminders] Failed to fetch active accounts:', accErr);
+      await reportCronAlertToSentry('[9 AM Cron] Failed to fetch WhatsApp accounts from Supabase', { error: accErr.message });
       return res.status(500).json({ error: accErr.message });
     }
 
@@ -182,6 +231,7 @@ export default async function handler(req: any, res: any) {
     let totalDispatched = 0;
     let totalSkipped = 0;
     let totalErrors = 0;
+    let lastErrorSample = '';
 
     for (const gymRow of gymsList) {
       const gymId = gymRow.id;
@@ -261,6 +311,7 @@ export default async function handler(req: any, res: any) {
               }
             } else {
               console.error('[WhatsApp Reminders] Failed to pre-claim message send:', claimErr);
+              lastErrorSample = `Pre-claim DB error: ${claimErr.message}`;
               totalErrors++;
               continue;
             }
@@ -320,12 +371,14 @@ export default async function handler(req: any, res: any) {
                 metaError.message
               );
 
+              const errMsg = `[Code ${metaError.code || metaRes.status}]: ${metaError.message || 'Meta API error'} (Retryable: ${isRetryable})`;
+              lastErrorSample = errMsg;
               // Update claimed record to failed with error classification
               await supabase
                 .from('whatsapp_messages')
                 .update({
                   status: 'failed',
-                  error_message: `[Code ${metaError.code || metaRes.status}]: ${metaError.message || 'Meta API error'} (Retryable: ${isRetryable})`,
+                  error_message: errMsg,
                 })
                 .eq('id', claimRecord.id);
 
@@ -361,17 +414,30 @@ export default async function handler(req: any, res: any) {
           } catch (sendErr: any) {
             // Provider send ambiguity: Network timed out or failed while Meta may have received it
             console.error(`[WhatsApp Reminders] Ambiguous network exception sending to ${member.id}:`, sendErr);
+            lastErrorSample = `Network timeout / ambiguous send: ${sendErr.message}`;
             await supabase
               .from('whatsapp_messages')
               .update({
                 status: 'failed',
-                error_message: `Network timeout / ambiguous send: ${sendErr.message}`,
+                error_message: lastErrorSample,
               })
               .eq('id', claimRecord.id);
             totalErrors++;
           }
         }
       }
+    }
+
+    if (totalErrors > 0) {
+      await reportCronAlertToSentry(
+        `[9 AM Cron] WhatsApp Reminders finished with ${totalErrors} error(s)`,
+        {
+          dispatched: totalDispatched,
+          skipped: totalSkipped,
+          errors: totalErrors,
+          lastErrorSample,
+        }
+      );
     }
 
     return res.status(200).json({
@@ -382,6 +448,9 @@ export default async function handler(req: any, res: any) {
     });
   } catch (err: any) {
     console.error('[WhatsApp Reminders] Unexpected cron failure:', err);
+    await reportCronAlertToSentry('[9 AM Cron] Unexpected crash in whatsapp-reminders', {
+      error: err?.message || String(err),
+    });
     return res.status(500).json({ error: 'Internal cron failure', message: err.message });
   }
 }

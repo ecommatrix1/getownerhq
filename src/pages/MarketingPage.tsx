@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import {
   User,
   ArrowRight,
@@ -26,6 +26,7 @@ import {
 } from 'lucide-react';
 import { Navbar } from '../components/Navbar';
 import { Footer } from '../components/Footer';
+import { BILLING_CYCLES, BillingCycleId } from '../lib/pricing';
 
 interface MarketingPageProps {
   onNavigate: (route: string) => void;
@@ -33,6 +34,9 @@ interface MarketingPageProps {
 }
 
 export const MarketingPage: React.FC<MarketingPageProps> = ({ onNavigate, targetSection }) => {
+  const [selectedCycleId, setSelectedCycleId] = useState<BillingCycleId>('12m');
+  const activeCycle = BILLING_CYCLES.find((c) => c.id === selectedCycleId) || BILLING_CYCLES[0];
+
   React.useEffect(() => {
     const rawTarget = targetSection || (typeof window !== 'undefined' ? window.location.hash.replace(/^#+/, '') : '');
     if (rawTarget && rawTarget !== '/') {
@@ -472,9 +476,44 @@ export const MarketingPage: React.FC<MarketingPageProps> = ({ onNavigate, target
 
       {/* PRICING SECTION */}
       <section id="pricing" className="py-20 px-4 sm:px-6 lg:px-8 max-w-5xl mx-auto">
-        <div className="text-center mb-12">
+        <div className="text-center mb-8">
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-50 dark:bg-amber-500/15 border border-amber-200 dark:border-amber-500/30 text-amber-700 dark:text-amber-300 text-xs font-bold mb-3">
+            Limited Launch Offer · Lock in Multi-Month Savings
+          </div>
           <h2 className="text-3xl font-extrabold text-slate-900 dark:text-white">Simple Flat Pricing</h2>
           <p className="text-sm text-slate-600 dark:text-slate-300 mt-2">Start your 1-month free trial on Starter today. No credit card required.</p>
+        </div>
+
+        {/* Billing Cycle Selector */}
+        <div className="flex flex-wrap items-center justify-center gap-2 mb-10">
+          {BILLING_CYCLES.map((cycle) => {
+            const isSelected = cycle.id === selectedCycleId;
+            return (
+              <button
+                key={cycle.id}
+                type="button"
+                onClick={() => setSelectedCycleId(cycle.id)}
+                className={`px-4 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-2 border ${
+                  isSelected
+                    ? 'bg-slate-900 dark:bg-white text-white dark:text-slate-900 border-slate-900 dark:border-white shadow-md'
+                    : 'bg-white dark:bg-navy-900/60 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-navy-600 hover:border-brand-400'
+                }`}
+              >
+                <span>{cycle.label}</span>
+                {cycle.badge && (
+                  <span
+                    className={`text-[10px] px-2 py-0.5 rounded-full font-extrabold ${
+                      isSelected
+                        ? 'bg-brand-500 text-white'
+                        : 'bg-emerald-50 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
+                    }`}
+                  >
+                    {cycle.badge}
+                  </span>
+                )}
+              </button>
+            );
+          })}
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-8 max-w-4xl mx-auto">
@@ -489,10 +528,24 @@ export const MarketingPage: React.FC<MarketingPageProps> = ({ onNavigate, target
                 </span>
               </div>
               <h3 className="text-2xl font-bold text-slate-900 dark:text-white">Unlimited Members</h3>
-              <div className="flex items-baseline gap-1 my-4">
-                <span className="text-4xl font-extrabold text-slate-900 dark:text-white font-mono">₹499</span>
-                <span className="text-xs text-slate-500 dark:text-slate-400">/ month</span>
+              <div className="flex items-baseline gap-2 my-4">
+                <span className="text-4xl font-extrabold text-slate-900 dark:text-white font-mono">
+                  ₹{activeCycle.starterPrice.toLocaleString('en-IN')}
+                </span>
+                {activeCycle.months > 1 && (
+                  <span className="text-sm text-slate-400 line-through font-mono">
+                    ₹{activeCycle.starterRegular.toLocaleString('en-IN')}
+                  </span>
+                )}
+                <span className="text-xs text-slate-500 dark:text-slate-400">
+                  / {activeCycle.label.toLowerCase()}
+                </span>
               </div>
+              {activeCycle.months > 1 && (
+                <div className="text-xs font-bold text-emerald-600 dark:text-emerald-400 mb-4">
+                  Effective ₹{Math.round(activeCycle.starterPrice / activeCycle.months)}/mo · Save ₹{(activeCycle.starterRegular - activeCycle.starterPrice).toLocaleString('en-IN')}
+                </div>
+              )}
               <ul className="space-y-3 text-sm text-slate-700 dark:text-slate-300 mb-8">
                 <li className="flex items-center gap-2"><Check className="w-4 h-4 text-semantic-green" /> Unlimited members & QR self-signup</li>
                 <li className="flex items-center gap-2"><Check className="w-4 h-4 text-semantic-green" /> Expiry, dues & payment ledger</li>
@@ -516,10 +569,24 @@ export const MarketingPage: React.FC<MarketingPageProps> = ({ onNavigate, target
             <div>
               <div className="text-xs font-bold text-brand-600 dark:text-brand-400 uppercase tracking-wider mb-2">Growth Gym</div>
               <h3 className="text-2xl font-bold text-slate-900 dark:text-white">WhatsApp Automation</h3>
-              <div className="flex items-baseline gap-1 my-4">
-                <span className="text-4xl font-extrabold text-slate-900 dark:text-white font-mono">₹999</span>
-                <span className="text-xs text-slate-500 dark:text-slate-400">/ month</span>
+              <div className="flex items-baseline gap-2 my-4">
+                <span className="text-4xl font-extrabold text-slate-900 dark:text-white font-mono">
+                  ₹{activeCycle.growthPrice.toLocaleString('en-IN')}
+                </span>
+                {activeCycle.months > 1 && (
+                  <span className="text-sm text-slate-400 line-through font-mono">
+                    ₹{activeCycle.growthRegular.toLocaleString('en-IN')}
+                  </span>
+                )}
+                <span className="text-xs text-slate-500 dark:text-slate-400">
+                  / {activeCycle.label.toLowerCase()}
+                </span>
               </div>
+              {activeCycle.months > 1 && (
+                <div className="text-xs font-bold text-emerald-600 dark:text-emerald-400 mb-4">
+                  Effective ₹{Math.round(activeCycle.growthPrice / activeCycle.months)}/mo · Save ₹{(activeCycle.growthRegular - activeCycle.growthPrice).toLocaleString('en-IN')}
+                </div>
+              )}
               <ul className="space-y-3 text-sm text-slate-700 dark:text-slate-300 mb-8">
                 <li className="flex items-center gap-2"><Check className="w-4 h-4 text-semantic-green" /> Everything in Starter (Unlimited)</li>
                 <li className="flex items-center gap-2"><Check className="w-4 h-4 text-semantic-green" /> Automated 9 AM WhatsApp reminders (3d, 1d, expiry)</li>

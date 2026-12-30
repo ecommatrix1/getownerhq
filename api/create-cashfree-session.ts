@@ -89,7 +89,7 @@ export default async function handler(req: any, res: any) {
       });
     }
 
-    const { gym_id, plan_name, amount, owner_name, owner_email, owner_mobile } =
+    const { gym_id, plan_name, amount, intervals, interval_type, owner_name, owner_email, owner_mobile } =
       req.body || {};
 
     if (!gym_id || !plan_name || !amount) {
@@ -120,6 +120,8 @@ export default async function handler(req: any, res: any) {
         ? "https://api.cashfree.com/pg"
         : "https://sandbox.cashfree.com/pg";
 
+    const billingMonths = Math.max(1, Number(intervals) || 1);
+    const tierSlug = plan_name.toLowerCase().includes("growth") ? "growth" : "starter";
     const growthPlanId =
       process.env.CASHFREE_GROWTH_PLAN_ID ||
       process.env.VITE_CASHFREE_GROWTH_PLAN_ID ||
@@ -128,9 +130,12 @@ export default async function handler(req: any, res: any) {
       process.env.CASHFREE_STARTER_PLAN_ID ||
       process.env.VITE_CASHFREE_STARTER_PLAN_ID ||
       "getownerhq_starter_499";
-    const planCode = plan_name.toLowerCase().includes("growth")
-      ? growthPlanId
-      : starterPlanId;
+    const planCode =
+      billingMonths === 1
+        ? tierSlug === "growth"
+          ? growthPlanId
+          : starterPlanId
+        : `getownerhq_${tierSlug}_${billingMonths}m_${Number(amount)}`;
 
     const subscriptionId = `sub_${gym_id.slice(0, 8)}_${Date.now()}`;
     const cleanPhone = (owner_mobile || "9999999999")
@@ -154,12 +159,12 @@ export default async function handler(req: any, res: any) {
       },
       plan_details: {
         plan_id: planCode,
-        plan_name: `${plan_name} Plan`,
+        plan_name: `${plan_name} (${billingMonths}M) Plan`,
         type: "PERIODIC",
         recurring_amount: Number(amount),
         max_amount: Number(amount),
-        intervals: 1,
-        interval_type: "MONTH",
+        intervals: billingMonths,
+        interval_type: interval_type || "MONTH",
       },
       authorization_details: {
         authorization_amount: Number(amount),

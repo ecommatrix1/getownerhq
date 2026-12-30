@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import { api } from "../lib/api";
 import { supabase } from "../lib/supabase";
+import { BILLING_CYCLES, BillingCycleId } from "../lib/pricing";
 import { Gym } from "../types";
 
 export const BillingPage: React.FC = () => {
@@ -24,6 +25,8 @@ export const BillingPage: React.FC = () => {
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [checkoutLoading, setCheckoutLoading] = useState(false);
+  const [selectedCycleId, setSelectedCycleId] = useState<BillingCycleId>("12m");
+  const activeCycle = BILLING_CYCLES.find((c) => c.id === selectedCycleId) || BILLING_CYCLES[0];
 
   useEffect(() => {
     const fetchGym = async () => {
@@ -63,11 +66,11 @@ export const BillingPage: React.FC = () => {
     return Math.max(0, diff);
   };
 
-  const handleTriggerCashfree = async (planName: string, amount: number) => {
+  const handleTriggerCashfree = async (planName: string, amount: number, months: number) => {
     if (!gym || checkoutLoading) return;
 
-    // During an active 30-day Free Trial, only Starter is included free; Growth requires paid upgrade
-    if (planName === "Starter" && currentStatus === "trial" && daysRemainingInTrial() > 0) {
+    // During an active 30-day Free Trial, 1-month Starter is included free; multi-month offers & Growth require checkout
+    if (planName === "Starter" && months === 1 && currentStatus === "trial" && daysRemainingInTrial() > 0) {
       setCheckoutLoading(true);
       await api.updateGymProfile(gym.id, { subscription_plan: planName });
       setCurrentPlan(planName);
@@ -90,6 +93,8 @@ export const BillingPage: React.FC = () => {
           gym_id: gym.id,
           plan_name: planName,
           amount,
+          intervals: months,
+          interval_type: "MONTH",
           owner_name: gym.owner_name,
           owner_email: `${gym.slug}@getownerhq.in`,
           owner_mobile: gym.owner_mobile,
@@ -272,6 +277,38 @@ export const BillingPage: React.FC = () => {
             )}
           </div>
 
+          {/* Billing Cycle Selector */}
+          <div className="flex flex-wrap items-center gap-2">
+            {BILLING_CYCLES.map((cycle) => {
+              const isSelected = cycle.id === selectedCycleId;
+              return (
+                <button
+                  key={cycle.id}
+                  type="button"
+                  onClick={() => setSelectedCycleId(cycle.id)}
+                  className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-2 border ${
+                    isSelected
+                      ? "bg-slate-900 dark:bg-white text-white dark:text-slate-900 border-slate-900 dark:border-white shadow-sm"
+                      : "bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:border-brand-400"
+                  }`}
+                >
+                  <span>{cycle.label}</span>
+                  {cycle.badge && (
+                    <span
+                      className={`text-[10px] px-2 py-0.5 rounded-full font-extrabold ${
+                        isSelected
+                          ? "bg-brand-500 text-white"
+                          : "bg-emerald-50 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-300"
+                      }`}
+                    >
+                      {cycle.badge}
+                    </span>
+                  )}
+                </button>
+              );
+            })}
+          </div>
+
           {/* Pricing Tiers Grid */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             {/* Starter Plan */}
@@ -284,14 +321,24 @@ export const BillingPage: React.FC = () => {
                 <h4 className="text-xl font-extrabold text-slate-900 dark:text-white">
                   Unlimited Members
                 </h4>
-                <div className="flex items-baseline gap-1 my-3">
+                <div className="flex items-baseline gap-2 my-3">
                   <span className="text-3xl font-extrabold font-mono text-slate-900 dark:text-white">
-                    ₹499
+                    ₹{activeCycle.starterPrice.toLocaleString("en-IN")}
                   </span>
+                  {activeCycle.months > 1 && (
+                    <span className="text-xs text-slate-400 line-through font-mono">
+                      ₹{activeCycle.starterRegular.toLocaleString("en-IN")}
+                    </span>
+                  )}
                   <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
-                    / mo
+                    / {activeCycle.label.toLowerCase()}
                   </span>
                 </div>
+                {activeCycle.months > 1 && (
+                  <div className="text-[11px] font-bold text-emerald-600 dark:text-emerald-400 mb-3">
+                    ₹{Math.round(activeCycle.starterPrice / activeCycle.months)}/mo · Save ₹{(activeCycle.starterRegular - activeCycle.starterPrice).toLocaleString("en-IN")}
+                  </div>
+                )}
                 <ul className="space-y-2.5 text-xs font-medium text-slate-600 dark:text-slate-300 mb-6">
                   <li className="flex items-center gap-2">
                     <Check className="w-4 h-4 text-semantic-green" /> Unlimited
@@ -308,15 +355,15 @@ export const BillingPage: React.FC = () => {
                 </ul>
               </div>
               <button
-                onClick={() => handleTriggerCashfree("Starter", 499)}
+                onClick={() => handleTriggerCashfree("Starter", activeCycle.starterPrice, activeCycle.months)}
                 disabled={checkoutLoading}
                 className="w-full py-2.5 bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-200 font-bold text-sm rounded-xl hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors shadow-sm disabled:opacity-50 flex items-center justify-center gap-2">
                 {checkoutLoading ? (
                   <Loader2 className="w-4 h-4 animate-spin" />
-                ) : currentPlan === "Starter" && currentStatus === "active" ? (
+                ) : currentPlan === "Starter" && currentStatus === "active" && activeCycle.months === 1 ? (
                   "Current Plan"
                 ) : (
-                  "Select Starter"
+                  `Select Starter (${activeCycle.shortLabel})`
                 )}
               </button>
             </div>
@@ -334,14 +381,24 @@ export const BillingPage: React.FC = () => {
                 <h4 className="text-xl font-extrabold text-slate-900 dark:text-white">
                   WhatsApp Automation
                 </h4>
-                <div className="flex items-baseline gap-1 my-3">
+                <div className="flex items-baseline gap-2 my-3">
                   <span className="text-3xl font-extrabold font-mono text-slate-900 dark:text-white">
-                    ₹999
+                    ₹{activeCycle.growthPrice.toLocaleString("en-IN")}
                   </span>
+                  {activeCycle.months > 1 && (
+                    <span className="text-xs text-slate-400 line-through font-mono">
+                      ₹{activeCycle.growthRegular.toLocaleString("en-IN")}
+                    </span>
+                  )}
                   <span className="text-xs font-medium text-slate-500">
-                    / mo
+                    / {activeCycle.label.toLowerCase()}
                   </span>
                 </div>
+                {activeCycle.months > 1 && (
+                  <div className="text-[11px] font-bold text-emerald-600 dark:text-emerald-400 mb-3">
+                    ₹{Math.round(activeCycle.growthPrice / activeCycle.months)}/mo · Save ₹{(activeCycle.growthRegular - activeCycle.growthPrice).toLocaleString("en-IN")}
+                  </div>
+                )}
                 <ul className="space-y-2.5 text-xs font-medium text-slate-600 dark:text-slate-300 mb-6">
                   <li className="flex items-center gap-2">
                     <Check className="w-4 h-4 text-semantic-green" /> Everything
@@ -358,15 +415,15 @@ export const BillingPage: React.FC = () => {
                 </ul>
               </div>
               <button
-                onClick={() => handleTriggerCashfree("Growth", 999)}
+                onClick={() => handleTriggerCashfree("Growth", activeCycle.growthPrice, activeCycle.months)}
                 disabled={checkoutLoading}
                 className="btn-brand w-full disabled:opacity-50">
                 {checkoutLoading ? (
                   <Loader2 className="w-4 h-4 animate-spin" />
-                ) : currentPlan === "Growth" && currentStatus === "active" ? (
+                ) : currentPlan === "Growth" && currentStatus === "active" && activeCycle.months === 1 ? (
                   "Current Plan"
                 ) : (
-                  "Upgrade to Growth"
+                  `Upgrade to Growth (${activeCycle.shortLabel})`
                 )}
               </button>
             </div>
